@@ -2,7 +2,7 @@ plugins {
 	id 'java'
 	id 'application'
 	id 'com.gradleup.shadow' version '8.3.9'
-    id 'com.github.hierynomus.license' version '0.16.1'
+    id 'com.diffplug.spotless' version '8.12.0'
 }
 
 group = 'com.tsurugidb.mcp'
@@ -49,11 +49,19 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-license {
+spotless {
     def confDir = 'buildSrc/src/main/resources'
-    header = file("$confDir/source-header.txt")
-    mapping('java', 'SLASHSTAR_STYLE')
-    include('**/*.java')
+    def headerLines = file("$confDir/source-header.txt").readLines()
+    def header = '/*\n' + headerLines.collect { it.empty ? ' *' : " * $it" }.join('\n') + '\n */'
+    lineEndings = 'PRESERVE'
+    java {
+        target 'src/*/java/**/*.java'
+        licenseHeader(header)
+    }
+    format 'packageInfo', {
+        target 'src/*/java/**/package-info.java'
+        licenseHeader(header, '/\\*\\*|package ')
+    }
 }
 
 tasks.named('test') {
