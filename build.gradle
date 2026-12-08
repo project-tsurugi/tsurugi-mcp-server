@@ -1,7 +1,7 @@
 plugins {
 	id 'java'
 	id 'application'
-	id 'com.gradleup.shadow' version '8.3.9'
+	id 'com.gradleup.shadow' version '9.6.1'
     id 'com.diffplug.spotless' version '8.12.0'
 }
 
@@ -103,4 +103,13 @@ shadowJar {
     archiveClassifier = 'all'
     archiveVersion = ''
     mergeServiceFiles()
+    transform(com.github.jengelman.gradle.plugins.shadow.transformers.AppendingTransformer) {
+        resource = 'META-INF/tsurugidb/clients'
+    }
+    transform(com.github.jengelman.gradle.plugins.shadow.transformers.AppendingTransformer) {
+        resource = 'META-INF/tsurugidb/diagnostic-code'
+    }
+    filesMatching(['META-INF/services/**', 'META-INF/tsurugidb/clients', 'META-INF/tsurugidb/diagnostic-code']) {
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    }
 }
