@@ -1,12 +1,12 @@
 plugins {
 	id 'java'
 	id 'application'
-	id 'com.gradleup.shadow' version '8.3.9'
-    id 'com.github.hierynomus.license' version '0.16.1'
+	id 'com.gradleup.shadow' version '9.6.1'
+    id 'com.diffplug.spotless' version '8.12.0'
 }
 
 group = 'com.tsurugidb.mcp'
-version = '0.11.0-SNAPSHOT'
+version = '0.12.0-SNAPSHOT'
 
 java {
 	toolchain {
@@ -39,7 +39,7 @@ repositories {
 
 dependencies {
     implementation 'io.modelcontextprotocol.sdk:mcp:2.0.1'
-    implementation 'com.tsurugidb.iceaxe:iceaxe-core:1.17.0-SNAPSHOT'
+    implementation 'com.tsurugidb.iceaxe:iceaxe-core:1.18.0-SNAPSHOT'
     implementation 'com.beust:jcommander:1.82'
     implementation "org.slf4j:slf4j-simple:2.0.17"
 
@@ -51,11 +51,19 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-license {
+spotless {
     def confDir = 'buildSrc/src/main/resources'
-    header = file("$confDir/source-header.txt")
-    mapping('java', 'SLASHSTAR_STYLE')
-    include('**/*.java')
+    def headerLines = file("$confDir/source-header.txt").readLines()
+    def header = '/*\n' + headerLines.collect { it.empty ? ' *' : " * $it" }.join('\n') + '\n */'
+    lineEndings = 'PRESERVE'
+    java {
+        target 'src/*/java/**/*.java'
+        licenseHeader(header)
+    }
+    format 'packageInfo', {
+        target 'src/*/java/**/package-info.java'
+        licenseHeader(header, '/\\*\\*|package ')
+    }
 }
 
 tasks.named('test') {
@@ -99,4 +107,13 @@ shadowJar {
     archiveClassifier = 'all'
     archiveVersion = ''
     mergeServiceFiles()
+    transform(com.github.jengelman.gradle.plugins.shadow.transformers.AppendingTransformer) {
+        resource = 'META-INF/tsurugidb/clients'
+    }
+    transform(com.github.jengelman.gradle.plugins.shadow.transformers.AppendingTransformer) {
+        resource = 'META-INF/tsurugidb/diagnostic-code'
+    }
+    filesMatching(['META-INF/services/**', 'META-INF/tsurugidb/clients', 'META-INF/tsurugidb/diagnostic-code']) {
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    }
 }
